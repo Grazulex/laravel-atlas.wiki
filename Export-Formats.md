@@ -1,6 +1,6 @@
 # 📊 Export Formats
 
-Laravel Atlas supports 3 export formats for different use cases and workflows.
+Laravel Atlas supports 4 export formats for different use cases and workflows.
 
 ## 📋 Available Formats
 
@@ -42,7 +42,26 @@ php artisan atlas:export --type=models --format=html --output=public/docs/models
 - 🔍 **Collapsible Sections** - Expandable details for complex information
 - 💻 **Self-contained** - No external dependencies required
 
-### 3. PDF Export 📄
+### 3. Blade Export 🌿
+**Best for**: Laravel applications, custom views integration, server-side rendering
+
+```bash
+# Generate Blade export
+php artisan atlas:export --format=blade --output=resources/views/docs/architecture.blade.php
+
+# Programmatic usage
+$bladeContent = Atlas::export('models', 'blade');
+file_put_contents(resource_path('views/docs/models.blade.php'), $bladeContent);
+```
+
+**Features:**
+- 🌿 **Native Laravel Integration** - Works seamlessly with Laravel's Blade templating engine
+- 🔄 **Server-side Rendering** - Perfect for dynamic documentation within your application
+- 🎨 **Customizable Templates** - Extend and customize using Blade directives
+- 📦 **Self-contained Views** - Complete Blade templates ready for use
+- 🔗 **Component Reusability** - Extract and reuse sections in your application
+
+### 4. PDF Export 📄
 **Best for**: Professional documentation, presentations, compliance reports
 
 ```bash
@@ -73,6 +92,7 @@ file_put_contents('docs/routes.pdf', $pdfDoc);
 # Export all components to different formats
 php artisan atlas:export --format=json --output=reports/architecture.json
 php artisan atlas:export --format=html --output=reports/architecture.html
+php artisan atlas:export --format=blade --output=resources/views/docs/architecture.blade.php
 php artisan atlas:export --format=pdf --output=reports/ARCHITECTURE.pdf
 ```
 
@@ -111,24 +131,32 @@ use LaravelAtlas\Facades\Atlas;
 $htmlReport = Atlas::export('all', 'html');
 file_put_contents('public/atlas/architecture.html', $htmlReport);
 
+// Generate Blade templates for Laravel integration
+$bladeReport = Atlas::export('all', 'blade');
+file_put_contents(resource_path('views/docs/architecture.blade.php'), $bladeReport);
+
 // Generate comprehensive PDF documentation
 $pdfReport = Atlas::export('all', 'pdf');
 file_put_contents('docs/architecture.pdf', $pdfReport);
 
 // Generate component-specific reports for all 16 component types
-$components = ['models', 'routes', 'commands', 'services', 'notifications', 'middlewares', 
-               'form_requests', 'events', 'controllers', 'resources', 'jobs', 'actions', 
+$components = ['models', 'routes', 'commands', 'services', 'notifications', 'middlewares',
+               'form_requests', 'events', 'controllers', 'resources', 'jobs', 'actions',
                'policies', 'rules', 'listeners', 'observers'];
 
 foreach ($components as $component) {
     // HTML reports for visual documentation
     $html = Atlas::export($component, 'html');
     file_put_contents("public/docs/{$component}.html", $html);
-    
+
+    // Blade templates for Laravel views
+    $blade = Atlas::export($component, 'blade');
+    file_put_contents(resource_path("views/docs/{$component}.blade.php"), $blade);
+
     // PDF for professional documentation
     $pdf = Atlas::export($component, 'pdf');
     file_put_contents("docs/pdf/{$component}.pdf", $pdf);
-    
+
     // JSON for API consumption
     $json = Atlas::export($component, 'json');
     file_put_contents("api/atlas/{$component}.json", $json);
@@ -214,6 +242,7 @@ The PDF export creates enterprise-ready documentation with:
 
 ### Development Teams
 - **HTML**: Team reviews, architecture presentations, onboarding documentation
+- **Blade**: In-app documentation, Laravel-integrated views, dynamic content
 - **PDF**: Professional presentations, compliance reports, archived documentation
 - **JSON**: API integration, automated analysis, data processing
 
@@ -221,6 +250,7 @@ The PDF export creates enterprise-ready documentation with:
 ```bash
 # Generate documentation in CI/CD pipeline
 php artisan atlas:export --format=html --output=public/docs/architecture.html
+php artisan atlas:export --format=blade --output=resources/views/docs/architecture.blade.php
 php artisan atlas:export --format=json --output=api/architecture.json
 php artisan atlas:export --format=pdf --output=docs/ARCHITECTURE.pdf
 
@@ -232,6 +262,7 @@ cp public/docs/architecture.html /var/www/html/docs/
 ```bash
 # Generate comprehensive documentation suite
 php artisan atlas:export --format=html --output=enterprise/architecture-dashboard.html
+php artisan atlas:export --format=blade --output=resources/views/enterprise/architecture.blade.php
 php artisan atlas:export --format=pdf --output=enterprise/architecture-report.pdf
 php artisan atlas:export --format=json --output=enterprise/architecture-data.json
 ```
@@ -241,29 +272,33 @@ php artisan atlas:export --format=json --output=enterprise/architecture-data.jso
 All export formats can be customized:
 
 - **HTML**: Modify Blade templates in `resources/views/exports/`
+- **Blade**: Extend templates with custom Blade directives and components
 - **PDF**: Custom styling and layout options
 - **JSON**: Data structure customization
 
 ## 📊 Format Comparison
 
-| Feature | JSON | HTML | PDF |
-|---------|------|------|-----|
-| **Interactive** | ❌ | ✅ | ❌ |
-| **Machine Readable** | ✅ | ❌ | ❌ |
-| **Visual Appeal** | ❌ | ✅ | ✅ |
-| **Printable** | ❌ | ✅ | ✅ |
-| **Shareable** | ✅ | ✅ | ✅ |
-| **Self-contained** | ✅ | ✅ | ✅ |
-| **Dark Mode** | ❌ | ✅ | ❌ |
-| **Mobile Friendly** | ❌ | ✅ | ❌ |
-| **API Integration** | ✅ | ❌ | ❌ |
-| **Professional Docs** | ❌ | ✅ | ✅ |
+| Feature | JSON | HTML | Blade | PDF |
+|---------|------|------|-------|-----|
+| **Interactive** | ❌ | ✅ | ✅ | ❌ |
+| **Machine Readable** | ✅ | ❌ | ❌ | ❌ |
+| **Visual Appeal** | ❌ | ✅ | ✅ | ✅ |
+| **Printable** | ❌ | ✅ | ✅ | ✅ |
+| **Shareable** | ✅ | ✅ | ❌ | ✅ |
+| **Self-contained** | ✅ | ✅ | ❌ | ✅ |
+| **Dark Mode** | ❌ | ✅ | ✅ | ❌ |
+| **Mobile Friendly** | ❌ | ✅ | ✅ | ❌ |
+| **API Integration** | ✅ | ❌ | ❌ | ❌ |
+| **Professional Docs** | ❌ | ✅ | ✅ | ✅ |
+| **Laravel Integration** | ❌ | ❌ | ✅ | ❌ |
+| **Server-side Rendering** | ❌ | ❌ | ✅ | ❌ |
 
 ## 🔗 Related Documentation
 
 - [📖 Getting Started](Getting-Started) - Basic export usage
 - [💡 Examples](Examples) - Export examples for all formats
 - [🗺️ HTML Exports](HTML-Exports) - Detailed HTML features
+- [🌿 Blade Exports](Blade-Exports) - Blade template integration
 - [🧪 Testing Architecture](Testing-Architecture) - Testing with different formats
 
 ---

@@ -17,10 +17,11 @@
 
 ## 📖 Core Documentation
 
-• [⚙️ Configuration](Configuration)  
-• [📊 Export Formats](Export-Formats)  
-• [🧪 Testing Architecture](Testing-Architecture)  
-• [🗺️ HTML Export Features](HTML-Exports)  
+• [⚙️ Configuration](Configuration)
+• [📊 Export Formats](Export-Formats)
+• [🧪 Testing Architecture](Testing-Architecture)
+• [🗺️ HTML Export Features](HTML-Exports)
+• [🌿 Blade Export Features](Blade-Exports)  
 
 ## 🔧 Advanced Features
 
