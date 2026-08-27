@@ -439,8 +439,9 @@ php artisan atlas:export --type=jobs --format=json --output=api/jobs.json
 ```php
 // Programmatic analysis
 $jobsData = Atlas::scan('jobs', [
-    'include_dependencies' => true,
-    'include_queue_config' => true,
+    'include_methods' => true,
+    'include_properties' => true,
+    'include_trait_methods' => false,
 ]);
 ```
 
@@ -584,47 +585,78 @@ php artisan atlas:export --type=listeners --format=json --output=api/listeners.j
 php artisan atlas:export --type=observers --format=pdf --output=docs/observers.pdf
 ```
 
-## 🔧 Component Analysis Options
+## 🔧 Scan Options
 
-Each component type supports various analysis options:
+Every mapper accepts two path options:
 
-### Common Options
+| Option | Default | Effect |
+| --- | --- | --- |
+| `paths` | the component's conventional directory | Directories to scan |
+| `recursive` | `true` | Descend into sub-directories |
+
+On top of those, each type accepts the `include_*` options below.
+**They all default to `true`**, so scanning without options returns the complete
+component description; passing `false` removes the matching keys from the
+scanned data. Options that are not listed for a type have no effect.
+
+| Type | Option | Keys it controls |
+| --- | --- | --- |
+| `models` | `include_relationships` | `relations` |
+| `models` | `include_observers` | `observers` |
+| `models` | `include_factories` | `factories` |
+| `routes` | `include_middleware` | `middleware` |
+| `routes` | `include_controllers` | `controller`, `uses` |
+| `routes` | `group_by_prefix` | top-level `grouping` |
+| `commands` | `include_signatures` | `signature`, `parsed_signature` |
+| `commands` | `include_descriptions` | `description` |
+| `services` | `include_methods` | `methods` |
+| `services` | `include_dependencies` | `dependencies` |
+| `notifications` | `include_channels` | `channels` |
+| `notifications` | `include_flow` | `flow` |
+| `middlewares` | `include_parameters` | `parameters` |
+| `middlewares` | `include_dependencies` | `dependencies` |
+| `form_requests` | `include_rules` | `rules` |
+| `form_requests` | `include_authorization` | `authorization` |
+| `form_requests` | `include_attributes` | `attributes` |
+| `events` | `include_listeners` | `listeners` |
+| `events` | `include_properties` | `properties` |
+| `controllers` | `include_actions` | `methods` |
+| `controllers` | `include_dependencies` | `dependencies` |
+| `jobs` | `include_methods` | `methods` |
+| `jobs` | `include_properties` | `properties` |
+| `jobs` | `include_trait_methods` | trait-inherited entries inside `methods` |
 
 ```php
-$options = [
-    'include_dependencies' => true,    // Include dependency analysis
-    'include_methods' => true,         // Include method information
-    'detailed' => true,                // Enable detailed analysis
-    'include_metadata' => true,        // Include additional metadata
-];
-```
-
-### Component-Specific Options
-
-```php
-// Models
-$modelOptions = [
+// Models: relations only, no observers or factories
+$models = Atlas::scan('models', [
     'include_relationships' => true,
-    'include_observers' => true,
-    'include_factories' => true,
-    'include_scopes' => true,
-];
+    'include_observers' => false,
+    'include_factories' => false,
+]);
 
-// Routes
-$routeOptions = [
-    'include_middleware' => true,
-    'include_controllers' => true,
-    'group_by_prefix' => true,
-    'include_parameters' => true,
-];
+// Jobs: keep only the methods the job itself declares
+$jobs = Atlas::scan('jobs', [
+    'include_trait_methods' => false,
+]);
 
-// Services
-$serviceOptions = [
-    'include_dependencies' => true,
-    'include_methods' => true,
-    'include_interfaces' => true,
-];
+// Routes: a flat list, no grouping metadata
+$routes = Atlas::scan('routes', [
+    'group_by_prefix' => false,
+]);
 ```
+
+### Notes
+
+- **Model observers** are read from the model's registered event listeners, so
+  both `Model::observe()` and the `#[ObservedBy]` attribute are reported.
+- **Model factories** are reported as
+  `['uses_factory' => bool, 'class' => ?string, 'exists' => bool]`.
+- **`include_trait_methods => false`** is how you keep a job's `methods` down to
+  what the job declares, instead of the ~40 methods inherited from
+  `Dispatchable`, `InteractsWithQueue`, `Queueable` and `SerializesModels`.
+
+*Scan options are honoured since v2.0.0; before that release they were accepted
+but ignored.*
 
 ## 🚀 Best Practices
 

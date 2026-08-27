@@ -198,29 +198,19 @@ Configure specific component types:
 ],
 ```
 
-### Export Configuration
+### Export Options
 
-Customize export behavior:
+Export behaviour is configured per call, not through `config/atlas.php`.
+The Markdown exporter is the one that takes options today:
 
 ```php
-'export' => [
-    'html' => [
-        'theme' => 'default',
-        'dark_mode_default' => false,
-        'include_search' => true,
-        'include_navigation' => true,
-    ],
-    'pdf' => [
-        'format' => 'A4',
-        'orientation' => 'portrait',
-        'include_cover' => true,
-    ],
-    'json' => [
-        'pretty_print' => true,
-        'include_metadata' => true,
-    ],
-],
+Atlas::export('all', 'markdown', [
+    'include_stats' => true,       // summary table with a count per type
+    'detailed_sections' => true,   // false renders a plain list of class names
+]);
 ```
+
+The HTML, Blade, PDF and JSON exporters take no options.
 
 ## ⚡ Performance Configuration
 

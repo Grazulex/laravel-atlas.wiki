@@ -365,7 +365,7 @@ $componentTypes = ['models', 'routes', 'commands', 'services', 'notifications',
                   'middlewares', 'form_requests', 'events', 'controllers', 'jobs'];
 
 foreach ($componentTypes as $type) {
-    $data = Atlas::scan($type, ['detailed' => true]);
+    $data = Atlas::scan($type);
     $architectureReport['components'][$type] = [
         'count' => $data['count'],
         'complexity' => $this->calculateComplexity($data),

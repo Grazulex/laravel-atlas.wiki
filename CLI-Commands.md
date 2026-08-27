@@ -23,7 +23,7 @@ php artisan atlas:export [options]
 | Option | Description | Default | Example |
 |--------|-------------|---------|---------|
 | `--type` | Component type to analyze | `all` | `--type=models` |
-| `--format` | Export format | `html` | `--format=pdf` |
+| `--format` | Export format (`html`, `json`, `markdown`, `pdf`, `blade`) | `html` | `--format=markdown` |
 | `--output` | Output file path | Auto-generated | `--output=docs/arch.html` |
 | `--config` | Custom config file | Default config | `--config=atlas-prod.php` |
 
@@ -127,6 +127,18 @@ php artisan atlas:export --format=json --output=api/architecture.json
 - API integration ready
 - Complete component information
 - Programmatic processing
+
+### Markdown Format (`--format=markdown`)
+
+```bash
+php artisan atlas:export --format=markdown --output=docs/atlas/map.md
+```
+
+**Features:**
+- Plain text, diffable in git and reviewable in a pull request
+- Summary table with a count per component type
+- Defaults to a `.md` file when `--output` is omitted
+- Available since v2.0.0
 
 ## 💻 Command Examples
 

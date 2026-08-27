@@ -1,6 +1,6 @@
 # 📊 Export Formats
 
-Laravel Atlas supports 4 export formats for different use cases and workflows.
+Laravel Atlas supports 5 export formats for different use cases and workflows.
 
 ## 📋 Available Formats
 
@@ -22,7 +22,44 @@ $data = json_decode($jsonData, true);
 - Perfect for API consumption
 - Suitable for custom processing
 
-### 2. HTML Export ⭐
+### 2. Markdown Export 📝
+**Best for**: READMEs, wikis, code review, diffable documentation
+
+```bash
+# Generate Markdown documentation
+php artisan atlas:export --format=markdown --output=docs/atlas/map.md
+
+# Component-specific Markdown
+php artisan atlas:export --type=models --format=markdown --output=docs/atlas/models.md
+
+# Programmatic usage
+$markdown = Atlas::export('models', 'markdown');
+file_put_contents('docs/atlas/models.md', $markdown);
+```
+
+**Features:**
+- 📝 **Plain text** - Reviewable in a pull request, diffable in git
+- 📊 **Summary table** - One row per component type with its count
+- 🧭 **One section per type** - Each component rendered with its full detail
+- 🪶 **No dependencies** - No extra package required
+
+**Options:**
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `include_stats` | `true` | Prepend the summary table |
+| `detailed_sections` | `true` | Render every component in full; `false` produces a plain list of class names |
+
+```php
+$report = Atlas::export('all', 'markdown', [
+    'include_stats' => true,
+    'detailed_sections' => false, // just an index of class names
+]);
+```
+
+*Available since v2.0.0.*
+
+### 3. HTML Export ⭐
 **Best for**: Interactive documentation, team reviews, visual presentations
 
 ```bash
@@ -42,7 +79,7 @@ php artisan atlas:export --type=models --format=html --output=public/docs/models
 - 🔍 **Collapsible Sections** - Expandable details for complex information
 - 💻 **Self-contained** - No external dependencies required
 
-### 3. Blade Export 🌿
+### 4. Blade Export 🌿
 **Best for**: Laravel applications, custom views integration, server-side rendering
 
 ```bash
@@ -61,7 +98,7 @@ file_put_contents(resource_path('views/docs/models.blade.php'), $bladeContent);
 - 📦 **Self-contained Views** - Complete Blade templates ready for use
 - 🔗 **Component Reusability** - Extract and reuse sections in your application
 
-### 4. PDF Export 📄
+### 5. PDF Export 📄
 **Best for**: Professional documentation, presentations, compliance reports
 
 ```bash
@@ -91,6 +128,7 @@ file_put_contents('docs/routes.pdf', $pdfDoc);
 ```bash
 # Export all components to different formats
 php artisan atlas:export --format=json --output=reports/architecture.json
+php artisan atlas:export --format=markdown --output=reports/ARCHITECTURE.md
 php artisan atlas:export --format=html --output=reports/architecture.html
 php artisan atlas:export --format=blade --output=resources/views/docs/architecture.blade.php
 php artisan atlas:export --format=pdf --output=reports/ARCHITECTURE.pdf
