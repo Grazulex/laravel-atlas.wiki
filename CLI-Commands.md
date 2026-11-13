@@ -33,7 +33,7 @@ Specify which components to analyze with the `--type` option:
 
 ### All Components
 ```bash
-# Analyze all 16 component types
+# Analyze all 17 component types
 php artisan atlas:export --type=all
 ```
 
@@ -86,6 +86,9 @@ php artisan atlas:export --type=listeners
 
 # Observers analysis
 php artisan atlas:export --type=observers
+
+# Scheduled tasks analysis (JSON or Markdown)
+php artisan atlas:export --type=schedules --format=json
 ```
 
 ## 📊 Export Formats

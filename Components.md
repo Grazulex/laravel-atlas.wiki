@@ -1,6 +1,6 @@
 # 🧩 Component Types
 
-Laravel Atlas analyzes 16 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
+Laravel Atlas analyzes 17 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
 
 ## 🧱 Models
 
@@ -585,9 +585,68 @@ php artisan atlas:export --type=listeners --format=json --output=api/listeners.j
 php artisan atlas:export --type=observers --format=pdf --output=docs/observers.pdf
 ```
 
+## ⏰ Schedules
+
+**Purpose**: Map the tasks registered on the console scheduler
+
+Type: `schedules`. Atlas reads the application's `Schedule` instead of scanning
+directories, so every task is reported no matter where it is declared:
+`routes/console.php` (`Schedule::command()`, `Schedule::job()`,
+`Schedule::call()`, `Schedule::exec()`), `->withSchedule()` in
+`bootstrap/app.php`, or a console kernel's `schedule()` method. Tasks keep
+their registration order.
+
+### What Atlas Discovers
+
+| Key | Description |
+| --- | --- |
+| `name` | The task description, or its target when no description is set |
+| `type` | `command`, `job`, `call` or `exec` |
+| `target` | Artisan command with its arguments, job class, callable (`Class@method`, function name, or `Closure`) or shell command |
+| `description` | The `->description()` / `->name()` of the task, or `null` |
+| `expression` | The cron expression |
+| `frequency` | The scheduler helper matching the expression (`everyMinute`, `hourly`, `daily`, `weekly`, `everyThirtySeconds`, …), or the raw expression when none matches (for example `dailyAt('02:30')` gives `30 2 * * *`) |
+| `repeat_seconds` | Interval of sub-minute tasks, `null` otherwise |
+| `timezone` | Timezone set on the task, or `null` |
+| `environments` | Environments the task is limited to (empty means all) |
+| `without_overlapping`, `on_one_server`, `run_in_background`, `even_in_maintenance_mode` | Task constraints (booleans) |
+| `next_due` | Next run date (ISO 8601), or `null` when it cannot be computed |
+| `file`, `line` | Where a scheduled closure is declared; `null` for other tasks |
+
+```php
+// routes/console.php
+Schedule::command('reports:send --force')->dailyAt('02:30');
+Schedule::job(PruneReports::class)->daily()->onOneServer();
+Schedule::call(fn () => Cache::flush())->description('Flush cache')->weekly();
+
+// Somewhere else
+$tasks = Atlas::scan('schedules');
+// $tasks['data'][1] => ['name' => 'App\Jobs\PruneReports', 'type' => 'job',
+//                       'frequency' => 'daily', 'on_one_server' => true, ...]
+```
+
+### Usage Examples
+
+```bash
+# Generate the scheduled tasks map
+php artisan atlas:export --type=schedules --format=json --output=api/schedules.json
+php artisan atlas:export --type=schedules --format=markdown
+```
+
+### Notes
+
+- Under Artisan (`atlas:export`, Tinker, queue workers), `routes/console.php`
+  and the schedule callbacks are already loaded. When `Atlas::scan('schedules')`
+  is called outside the console (for example from an HTTP request), Atlas first
+  bootstraps the console kernel so these tasks are registered.
+- Schedules appear in the JSON and Markdown exports, including
+  `--type=all`. The HTML, PDF and Blade layouts do not have a schedules
+  section yet.
+
 ## 🔧 Scan Options
 
-Every mapper accepts two path options:
+Every directory-based mapper accepts two path options (they do not apply to
+`schedules`):
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -625,6 +684,8 @@ scanned data. Options that are not listed for a type have no effect.
 | `jobs` | `include_methods` | `methods` |
 | `jobs` | `include_properties` | `properties` |
 | `jobs` | `include_trait_methods` | trait-inherited entries inside `methods` |
+| `schedules` | `include_descriptions` | `description` |
+| `schedules` | `include_next_due` | `next_due` |
 
 ```php
 // Models: relations only, no observers or factories

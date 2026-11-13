@@ -123,7 +123,7 @@ Looking for something specific? Try these pages:
 Laravel Atlas provides:
 
 ### 🔍 Analysis Capabilities
-- **16 Component Types** - Models, Routes, Controllers, Services, and more
+- **17 Component Types** - Models, Routes, Controllers, Services, Schedules, and more
 - **Dependency Mapping** - Understand component relationships
 - **Complexity Analysis** - Monitor architectural complexity
 - **Pattern Detection** - Identify common patterns and anti-patterns

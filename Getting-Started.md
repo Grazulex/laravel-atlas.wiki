@@ -50,7 +50,7 @@ php artisan atlas:export --format=pdf --output=docs/architecture.pdf
 
 ## 🧩 Available Component Types
 
-Laravel Atlas analyzes **16 component types**:
+Laravel Atlas analyzes **17 component types**:
 
 | Component | Description | Example Use Case |
 |-----------|-------------|------------------|
@@ -70,6 +70,7 @@ Laravel Atlas analyzes **16 component types**:
 | **rules** | Custom validation rules | Validation logic documentation |
 | **listeners** | Event listeners | Event handling documentation |
 | **observers** | Model observers | Model lifecycle documentation |
+| **schedules** | Scheduled tasks (commands, jobs, closures, shell commands) | Task frequency and target overview |
 
 ## 📊 Export Formats
 

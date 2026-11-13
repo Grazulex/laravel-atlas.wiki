@@ -4,7 +4,7 @@ This section contains working examples demonstrating how to use Laravel Atlas wi
 
 ## 🧩 Available Component Types
 
-Laravel Atlas currently supports **16 component types**:
+Laravel Atlas currently supports **17 component types**:
 
 - **models** - Eloquent models with relationships and metadata
 - **routes** - Application routes with middleware and controller information
@@ -22,6 +22,7 @@ Laravel Atlas currently supports **16 component types**:
 - **rules** - Custom validation rule classes
 - **listeners** - Event listener classes with their handlers
 - **observers** - Model observer classes with their lifecycle hooks
+- **schedules** - Scheduled tasks with their frequency and target
 
 ## 📂 Examples Overview
 
