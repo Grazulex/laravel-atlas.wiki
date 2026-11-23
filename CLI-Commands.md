@@ -12,6 +12,14 @@ php artisan atlas:export
 
 The primary command for generating architecture analysis and exports.
 
+### Architecture Diff Command
+
+```bash
+php artisan atlas:diff old.json new.json
+```
+
+Compares two JSON exports and lists what was added, removed or changed. See [Architecture Diff](#-architecture-diff-atlasdiff).
+
 ## 🚀 Command Syntax
 
 ```bash
@@ -218,6 +226,114 @@ php artisan atlas:export --type=services --format=html --output=reports/services
 TIMESTAMP=$(date +%Y-%m-%d-%H-%M-%S)
 php artisan atlas:export --format=html --output="reports/architecture-${TIMESTAMP}.html"
 php artisan atlas:export --format=json --output="data/architecture-${TIMESTAMP}.json"
+```
+
+## 🔀 Architecture Diff (`atlas:diff`)
+
+Find out what a branch or pull request changes in the architecture by comparing two JSON exports.
+
+```bash
+php artisan atlas:diff <old> <new> [options]
+```
+
+| Argument / Option | Description | Default |
+|-------------------|-------------|---------|
+| `old` | JSON export of the base architecture | Required |
+| `new` | JSON export of the architecture to compare | Required |
+| `--output` | Write the Markdown report to this file instead of printing it | Printed to the console |
+| `--threshold` | Fail (exit code `1`) when the number of changes is greater than this value | No limit |
+
+### What is compared
+
+The diff covers **models**, **routes**, **jobs** and **events**. For each type it reports:
+
+- **Added** - components present only in the new export
+- **Removed** - components present only in the old export
+- **Changed** - components present in both whose data differs, with the names of the fields that changed (for example `fillable`, `relations`, `middleware`)
+
+Models, jobs and events are matched by class name. Routes are matched by HTTP methods, domain and URI (for example `GET /users`), so changing the URI or the methods of a route shows up as one removal and one addition.
+
+Details worth knowing:
+
+- Both files must come from `atlas:export --format=json`, either a full export (`--type=all`) or the export of a single type among the four above.
+- The `file` field is ignored, so two checkouts in different directories compare cleanly.
+- The key order of associative data (such as `casts`) is ignored; the order of lists (such as `middleware`) is not.
+- A type present in only one of the two files is not compared and is mentioned at the end of the report.
+- Other component types in the exports are ignored.
+- Export both files with the same options, otherwise fields excluded on one side are reported as changes.
+
+### Basic usage
+
+```bash
+# Export the base branch
+git checkout main
+php artisan atlas:export --format=json --output=storage/atlas/old.json
+
+# Export the feature branch
+git checkout my-feature
+php artisan atlas:export --format=json --output=storage/atlas/new.json
+
+# Compare
+php artisan atlas:diff storage/atlas/old.json storage/atlas/new.json
+```
+
+### Example report
+
+```markdown
+## Architecture diff
+
+**3 changes**: 1 added, 1 removed, 1 changed.
+
+| Component | Added | Removed | Changed |
+|-----------|------:|--------:|--------:|
+| Models | 1 | 0 | 1 |
+| Routes | 0 | 0 | 0 |
+| Jobs | 0 | 1 | 0 |
+| Events | 0 | 0 | 0 |
+
+### Models
+
+**Added**
+
+- `App\Models\Invoice`
+
+**Changed**
+
+- `App\Models\User` — `fillable`
+
+### Jobs
+
+**Removed**
+
+- `App\Jobs\SendEmail`
+```
+
+### Pull request comment and CI threshold
+
+Use `--output` to get a clean Markdown file to post as a pull request comment, and `--threshold` to fail the job when a change set touches too much of the architecture:
+
+```bash
+# Fail when more than 10 components were added, removed or changed
+php artisan atlas:diff old.json new.json --output=atlas-diff.md --threshold=10
+
+# Fail on any architecture change
+php artisan atlas:diff old.json new.json --threshold=0
+```
+
+The report is written before the threshold is checked, so it is still available when the command fails. The command also fails when a file is missing, is not valid JSON, or when the two exports share none of the four compared types.
+
+The diff is also available in PHP:
+
+```php
+use LaravelAtlas\Support\ArchitectureDiff;
+
+$diff = ArchitectureDiff::fromFiles('old.json', 'new.json');
+
+$diff->added('models');    // ['App\Models\Invoice']
+$diff->removed('jobs');    // ['App\Jobs\SendEmail']
+$diff->changed('models');  // ['App\Models\User' => ['fillable']]
+$diff->totalChanges();     // 3
+$diff->toMarkdown();       // Markdown report
 ```
 
 ## 🔍 Command Debugging
