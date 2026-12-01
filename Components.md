@@ -1,6 +1,6 @@
 # 🧩 Component Types
 
-Laravel Atlas analyzes 17 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
+Laravel Atlas analyzes 19 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
 
 ## 🧱 Models
 
@@ -643,10 +643,133 @@ php artisan atlas:export --type=schedules --format=markdown
   `--type=all`. The HTML, PDF and Blade layouts do not have a schedules
   section yet.
 
+## ⚡ Livewire
+
+**Purpose**: Map the Livewire components (v2 and v3) and link them to the
+models, routes, views and controllers around them
+
+Type: `livewire`. Atlas scans `app/Livewire` and `app/Http/Livewire` and keeps
+the concrete classes extending `Livewire\Component`. Livewire does not have to
+be installed for the scan to run.
+
+### What Atlas Discovers
+
+| Key | Description |
+| --- | --- |
+| `class`, `namespace`, `name`, `file` | The component class |
+| `alias` | Component name derived from its location (`Orders/ShowOrder.php` gives `orders.show-order`) |
+| `view` | View returned by `render()`; `livewire.{alias}` when the component has no `render()`; `null` when the view name is dynamic |
+| `layout`, `title` | From the `#[Layout]` / `#[Title]` attributes (class or `render()`), or `->layout()` / `->extends()` in `render()`; `null` otherwise |
+| `properties` | Public properties: `name`, `type`, `attributes` (`Url`, `Locked`, `Validate`, …) and the `model` held by the property, if any |
+| `actions` | Public methods callable from the browser (lifecycle hooks and `render()` excluded): `name`, `parameters`, `attributes` |
+| `lifecycle_hooks` | `mount`, `boot`, `hydrate`, `updated*`, `updating*`, … declared by the component |
+| `listeners` | Events listened to, from `#[On('event')]` and the `$listeners` property: `event`, `method` |
+| `dispatches` | Event names passed to `$this->dispatch()`, `dispatchTo()`, `dispatchSelf()` and the v2 `emit*()` methods |
+| `models` | Eloquent models held in properties, type-hinted on public methods (`mount(Order $order)`) or referenced in the source |
+| `routes` | Routes serving the component as a full page (`Route::get('/orders/{order}', ShowOrder::class)`): `uri`, `methods`, `name` |
+| `views` | Blade views embedding the component with `<livewire:alias />` or `@livewire('alias')` |
+| `controllers` | Controller actions rendering one of those views: `class`, `method`, `view` |
+
+```php
+$components = Atlas::scan('livewire');
+// $components['data'][0] => [
+//     'class' => 'App\Livewire\Orders\ShowOrder',
+//     'alias' => 'orders.show-order',
+//     'models' => ['App\Models\Order'],
+//     'routes' => [['uri' => 'orders/{order}', 'methods' => ['GET', 'HEAD'], 'name' => 'orders.show']],
+//     'views' => ['orders.index'],
+//     'controllers' => [['class' => 'App\Http\Controllers\OrderController', 'method' => 'index', 'view' => 'orders.index']],
+//     ...
+// ]
+```
+
+Besides `paths` and `recursive`, the scan accepts:
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `view_paths` | `[resource_path('views')]` | Directories searched for the Blade views embedding the components |
+| `controller_paths` | `[app_path('Http/Controllers')]` | Directories searched for the controllers rendering those views |
+
+### Usage Examples
+
+```bash
+php artisan atlas:export --type=livewire --format=json --output=api/livewire.json
+php artisan atlas:export --type=livewire --format=markdown
+```
+
+## 🧭 Inertia
+
+**Purpose**: Map the Inertia pages and the controllers, props, models and
+routes behind them
+
+Type: `inertia`. Atlas lists the page components of `resources/js/Pages` (or
+`resources/js/pages`), then reads the controllers for `Inertia::render()` and
+`inertia()` calls and the registered routes for `Route::inertia()`. Inertia
+does not have to be installed for the scan to run.
+
+### What Atlas Discovers
+
+Each entry of `data` is a page, sorted by name:
+
+| Key | Description |
+| --- | --- |
+| `name` | Page name as given to `Inertia::render()` (`Orders/Index`) |
+| `file` | Page component file, or `null` when a page is rendered but has no file |
+| `exists` | Whether the page component file was found |
+| `framework` | `vue`, `react` (`.jsx`, `.tsx`), `svelte`, or `null` for `.js` / `.ts` files |
+| `controllers` | Controller actions rendering the page (`Class@method`) |
+| `models` | Eloquent models those actions type-hint or reference |
+| `routes` | Routes leading to the page: `uri`, `methods`, `name`, `source` (`controller` for a route to a rendering action, `route` for `Route::inertia()`) and `props` |
+| `renders` | Every render call: `controller`, `method`, `file`, `line`, `props` (literal keys of the props array, or the names given to `compact()`) and `models` |
+
+The scan result also has an `unresolved` list: render calls whose page name is
+not a string literal (`Inertia::render($page)`), with their `controller`,
+`method`, `file`, `line` and `expression`.
+
+```php
+$pages = Atlas::scan('inertia');
+// $pages['data'][0] => [
+//     'name' => 'Orders/Index',
+//     'file' => '/var/www/resources/js/Pages/Orders/Index.vue',
+//     'exists' => true,
+//     'framework' => 'vue',
+//     'controllers' => ['App\Http\Controllers\OrderController@index'],
+//     'models' => ['App\Models\Order'],
+//     'routes' => [['uri' => 'orders', 'methods' => ['GET', 'HEAD'], 'name' => 'orders.index',
+//                   'source' => 'controller', 'props' => ['orders', 'filters']]],
+//     'renders' => [...],
+// ]
+```
+
+The scan accepts `recursive` and:
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `pages_paths` | `[resource_path('js/Pages'), resource_path('js/pages')]` | Directories holding the page components |
+| `controller_paths` | `[app_path('Http/Controllers')]` | Directories searched for render calls |
+
+### Usage Examples
+
+```bash
+php artisan atlas:export --type=inertia --format=json --output=api/inertia.json
+php artisan atlas:export --type=inertia --format=markdown
+```
+
+### Notes
+
+- Pages and props are read from the source code, so page names and prop keys
+  built at runtime cannot be reported (dynamic page names end up in
+  `unresolved`).
+- Type declarations (`*.d.ts`) and test files (`*.test.*`, `*.spec.*`) in the
+  pages directory are not reported as pages.
+- Livewire components and Inertia pages appear in the JSON and Markdown
+  exports, including `--type=all`. The HTML, PDF and Blade layouts do not have
+  a section for them yet.
+
 ## 🔧 Scan Options
 
 Every directory-based mapper accepts two path options (they do not apply to
-`schedules`):
+`schedules`; `inertia` takes `pages_paths` instead of `paths`):
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -686,6 +809,10 @@ scanned data. Options that are not listed for a type have no effect.
 | `jobs` | `include_trait_methods` | trait-inherited entries inside `methods` |
 | `schedules` | `include_descriptions` | `description` |
 | `schedules` | `include_next_due` | `next_due` |
+| `livewire` | `include_properties` | `properties` |
+| `livewire` | `include_actions` | `actions` |
+| `livewire` | `include_listeners` | `listeners` |
+| `inertia` | `include_renders` | `renders`, top-level `unresolved` |
 
 ```php
 // Models: relations only, no observers or factories

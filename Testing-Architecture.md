@@ -455,7 +455,7 @@ class CustomArchitectureValidation
 
 ## 🔗 Related Documentation
 
-- [🧩 Component Types](Components) - Detailed information about all 17 component types
+- [🧩 Component Types](Components) - Detailed information about all 19 component types
 - [📊 Export Formats](Export-Formats) - Different export formats for various use cases
 - [💡 Examples](Examples) - Working examples demonstrating Atlas functionality
 - [⚙️ Configuration](Configuration) - Configuration options for testing environments

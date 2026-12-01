@@ -50,7 +50,7 @@ php artisan atlas:export --format=pdf --output=docs/architecture.pdf
 
 ## 🧩 Available Component Types
 
-Laravel Atlas analyzes **17 component types**:
+Laravel Atlas analyzes **19 component types**:
 
 | Component | Description | Example Use Case |
 |-----------|-------------|------------------|
@@ -71,6 +71,8 @@ Laravel Atlas analyzes **17 component types**:
 | **listeners** | Event listeners | Event handling documentation |
 | **observers** | Model observers | Model lifecycle documentation |
 | **schedules** | Scheduled tasks (commands, jobs, closures, shell commands) | Task frequency and target overview |
+| **livewire** | Livewire components with their models, routes, views and controllers | UI component inventory |
+| **inertia** | Inertia pages with the controllers, props, models and routes behind them | Frontend page map |
 
 ## 📊 Export Formats
 
