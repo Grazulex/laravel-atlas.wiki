@@ -1,6 +1,6 @@
 # 🧩 Component Types
 
-Laravel Atlas analyzes 19 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
+Laravel Atlas analyzes 20 different component types in your Laravel application. This guide provides detailed information about each component type and what Atlas discovers.
 
 ## 🧱 Models
 
@@ -766,10 +766,109 @@ php artisan atlas:export --type=inertia --format=markdown
   exports, including `--type=all`. The HTML, PDF and Blade layouts do not have
   a section for them yet.
 
+## 🗄️ Database Schema
+
+**Purpose**: Show the data schema described by the migrations: tables,
+columns, indexes and foreign keys, with an entity relationship diagram
+
+Type: `schema`. Atlas reads the `up()` method of every migration, in file name
+order like the migrator, and replays its `Schema::create()`, `Schema::table()`,
+`Schema::rename()`, `Schema::drop()` / `Schema::dropIfExists()` and
+`Schema::dropColumns()` calls. The migrations are read, never run: no database
+connection is needed.
+
+### What Atlas Discovers
+
+Each entry of `data` is a table, in the order the migrations create them:
+
+| Key | Description |
+| --- | --- |
+| `name` | Table name |
+| `comment` | Table comment (`$table->comment()`), or `null` |
+| `primary_key` | Columns of the primary key |
+| `columns` | Columns: `name`, `type` (Blueprint type such as `string`, `bigInteger`, `timestamp`), `nullable`, `default` (as written: `'draft'` gives `draft`, `false` gives `false`), `unsigned`, `auto_increment`, `primary`, `unique`, `foreign` (`table.column` it references, or `null`) and `attributes` (`length`, `precision`, `scale`, `allowed`, `dimensions`, `comment`, `generated`, `on_update` when set) |
+| `indexes` | Indexes: `name`, `type` (`primary`, `unique`, `index`, `fulltext`, `spatialindex`) and `columns` |
+| `foreign_keys` | Foreign keys: `name`, `columns`, `references`, `on` (referenced table), `on_delete`, `on_update` |
+| `migrations` | Migrations that created or altered the table |
+
+Indexes and foreign keys created without a name get the name Laravel would
+give them (`users_email_unique`, `posts_user_id_foreign`), so later drops by
+column list (`dropForeign(['user_id'])`) are followed.
+
+The scan result also has:
+
+- `migrations`: every migration read, with its `name` and `file`;
+- `unresolved`: schema calls whose table name is not a string literal
+  (`Schema::create($this->table, ...)`), with their `migration`, `file`,
+  `line`, `call` and `expression`;
+- `mermaid`: the schema as a Mermaid `erDiagram`. Each table is an entity
+  listing its columns (`PK`, `FK` and `UK` keys, `"nullable"` comment) and each
+  foreign key a relationship. The parent side is `|o` when the foreign key
+  column is nullable, `||` otherwise; the child side is `o|` when the foreign
+  key columns are unique, `o{` otherwise.
+
+```php
+$schema = Atlas::scan('schema');
+// $schema['data'][1] => [
+//     'name' => 'users',
+//     'comment' => null,
+//     'primary_key' => ['id'],
+//     'columns' => [
+//         ['name' => 'id', 'type' => 'bigInteger', 'nullable' => false, 'default' => null,
+//          'unsigned' => true, 'auto_increment' => true, 'primary' => true, 'unique' => false,
+//          'foreign' => null, 'attributes' => []],
+//         ['name' => 'team_id', 'type' => 'bigInteger', 'nullable' => true, ..., 'foreign' => 'teams.id'],
+//         ...
+//     ],
+//     'indexes' => [['name' => 'users_email_unique', 'type' => 'unique', 'columns' => ['email']], ...],
+//     'foreign_keys' => [['name' => 'users_team_id_foreign', 'columns' => ['team_id'],
+//                         'references' => ['id'], 'on' => 'teams', 'on_delete' => 'set null', 'on_update' => null]],
+//     'migrations' => ['2024_01_01_000001_create_users_table'],
+// ]
+
+echo $schema['mermaid'];
+// erDiagram
+//     users {
+//         bigInteger id PK
+//         bigInteger team_id FK "nullable"
+//         string email UK
+//     }
+//     teams |o--o{ users : "team_id"
+```
+
+The scan accepts:
+
+| Option | Default | Effect |
+| --- | --- | --- |
+| `migration_paths` | `atlas.paths.migrations`, or `database_path('migrations')` plus the paths registered with `loadMigrationsFrom()` | Directories (or single files) holding the migrations |
+| `recursive` | `false` | Descend into sub-directories of the migration paths |
+
+### Usage Examples
+
+```bash
+php artisan atlas:export --type=schema --format=json --output=api/schema.json
+# Markdown export with the ERD as a ```mermaid block
+php artisan atlas:export --type=schema --format=markdown
+```
+
+### Notes
+
+- Only what is written literally is known: table and column names held in
+  variables, loops, conditions and raw SQL (`DB::statement()`) are not
+  evaluated. Code inside an `if` is applied as if the condition held.
+- `foreignIdFor(Model::class)` takes the column and table names from the model
+  when it can be loaded, from its class name otherwise.
+- `constrained()` without a table guesses it from the column name like
+  Laravel does (`team_id` references `teams`).
+- The Markdown export shows the diagram as a ```` ```mermaid ```` block at the
+  top of the Schema section. The HTML, PDF and Blade layouts do not have a
+  section for the schema yet.
+
 ## 🔧 Scan Options
 
 Every directory-based mapper accepts two path options (they do not apply to
-`schedules`; `inertia` takes `pages_paths` instead of `paths`):
+`schedules`; `inertia` takes `pages_paths` and `schema` takes
+`migration_paths` instead of `paths`):
 
 | Option | Default | Effect |
 | --- | --- | --- |
@@ -813,6 +912,11 @@ scanned data. Options that are not listed for a type have no effect.
 | `livewire` | `include_actions` | `actions` |
 | `livewire` | `include_listeners` | `listeners` |
 | `inertia` | `include_renders` | `renders`, top-level `unresolved` |
+| `schema` | `include_columns` | `columns` |
+| `schema` | `include_indexes` | `indexes` |
+| `schema` | `include_foreign_keys` | `foreign_keys` |
+| `schema` | `include_migrations` | `migrations`, top-level `migrations` |
+| `schema` | `include_diagram` | top-level `mermaid` |
 
 ```php
 // Models: relations only, no observers or factories

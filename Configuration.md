@@ -129,6 +129,22 @@ return [
 - **Default**: `[app_path(), database_path(), config_path()]`
 - **Description**: Directories to scan for components
 
+### Component Paths
+
+#### `paths.migrations`
+- **Type**: `array`
+- **Default**: `[]` (Atlas then reads `database_path('migrations')` and the paths registered with `loadMigrationsFrom()`)
+- **Description**: Directories (or single files) holding the migrations read by the `schema` scan. The `migration_paths` scan option takes precedence.
+
+```php
+'paths' => [
+    'migrations' => [
+        database_path('migrations'),
+        base_path('modules/Billing/database/migrations'),
+    ],
+],
+```
+
 ## 🌍 Environment Variables
 
 You can configure Atlas using environment variables in your `.env` file:
